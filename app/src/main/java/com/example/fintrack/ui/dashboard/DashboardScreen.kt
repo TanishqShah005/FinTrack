@@ -390,20 +390,9 @@ private fun FinancialInsightsCard(
             currentMonthBalance = currentMonthBalance
         )
 
-    /*
-     * Don't show an empty card when there are no insights.
-     */
-
-    if (insights.isEmpty()) {
-        return
-    }
-
     Card(
-
         modifier = Modifier.fillMaxWidth(),
-
         shape = RoundedCornerShape(22.dp),
-
         colors = CardDefaults.cardColors(
             containerColor =
                 MaterialTheme.colorScheme.surface
@@ -424,24 +413,20 @@ private fun FinancialInsightsCard(
             ) {
 
                 Box(
-
                     modifier = Modifier
                         .size(40.dp)
                         .background(
-                            Color(0xFFFFF3E0),
-                            RoundedCornerShape(12.dp)
+                            color = Color(0xFFFFF3E0),
+                            shape = RoundedCornerShape(12.dp)
                         ),
-
                     contentAlignment =
                         Alignment.Center
                 ) {
 
                     Text(
                         text = "💡",
-
                         style =
-                            MaterialTheme.typography
-                                .titleMedium
+                            MaterialTheme.typography.titleMedium
                     )
                 }
 
@@ -453,29 +438,24 @@ private fun FinancialInsightsCard(
 
                     Text(
                         text = "Financial Insights",
-
                         style =
-                            MaterialTheme.typography
-                                .titleLarge,
-
+                            MaterialTheme.typography.titleLarge,
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
                         text =
-                            "Personalized observations from your data",
-
+                            "Deeper observations from your spending",
                         style =
-                            MaterialTheme.typography
-                                .bodySmall,
-
+                            MaterialTheme.typography.bodySmall,
                         color =
                             MaterialTheme.colorScheme
                                 .onSurfaceVariant
                     )
                 }
             }
+
 
             Spacer(
                 modifier = Modifier.height(18.dp)
@@ -510,19 +490,12 @@ private fun FinancialInsightsCard(
 }
 
 
-/*
- * ============================================================
- * FINANCIAL INSIGHT ROW
- * ============================================================
- */
-
 @Composable
 private fun FinancialInsightRow(
     insight: FinancialInsight
 ) {
 
     val backgroundColor =
-
         when (insight.type) {
 
             FinancialInsightType.POSITIVE ->
@@ -537,7 +510,6 @@ private fun FinancialInsightRow(
 
 
     val accentColor =
-
         when (insight.type) {
 
             FinancialInsightType.POSITIVE ->
@@ -552,7 +524,6 @@ private fun FinancialInsightRow(
 
 
     val icon =
-
         when (insight.type) {
 
             FinancialInsightType.POSITIVE ->
@@ -567,33 +538,26 @@ private fun FinancialInsightRow(
 
 
     Row(
-
         modifier = Modifier.fillMaxWidth(),
-
         verticalAlignment =
             Alignment.Top
     ) {
 
         Box(
-
             modifier = Modifier
-                .size(32.dp)
+                .size(34.dp)
                 .background(
-                    backgroundColor,
-                    RoundedCornerShape(10.dp)
+                    color = backgroundColor,
+                    shape = RoundedCornerShape(10.dp)
                 ),
-
             contentAlignment =
                 Alignment.Center
         ) {
 
             Text(
                 text = icon,
-
                 color = accentColor,
-
-                fontWeight =
-                    FontWeight.Bold
+                fontWeight = FontWeight.Bold
             )
         }
 
@@ -609,26 +573,21 @@ private fun FinancialInsightRow(
 
             Text(
                 text = insight.title,
-
                 style =
                     MaterialTheme.typography.titleSmall,
-
                 fontWeight =
                     FontWeight.Bold,
-
                 color = accentColor
             )
 
             Spacer(
-                modifier = Modifier.height(3.dp)
+                modifier = Modifier.height(4.dp)
             )
 
             Text(
                 text = insight.message,
-
                 style =
                     MaterialTheme.typography.bodySmall,
-
                 color =
                     MaterialTheme.colorScheme
                         .onSurfaceVariant

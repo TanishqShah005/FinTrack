@@ -7,7 +7,8 @@ enum class FinancialInsightType {
 }
 
 data class FinancialInsight(
+    val type: FinancialInsightType,
     val title: String,
     val message: String,
-    val type: FinancialInsightType
+    val priority: Int
 )
