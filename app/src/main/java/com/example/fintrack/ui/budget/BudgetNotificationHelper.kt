@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -19,6 +21,7 @@ object BudgetNotificationHelper {
 
     private const val NOTIFICATION_ID_BASE = 5000
 
+    @RequiresApi(Build.VERSION_CODES.O)
     fun createNotificationChannel(
         context: Context
     ) {
@@ -45,8 +48,8 @@ object BudgetNotificationHelper {
     ) {
 
         if (
-            android.os.Build.VERSION.SDK_INT >=
-            android.os.Build.VERSION_CODES.TIRAMISU
+            Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
         ) {
 
             if (
