@@ -44,6 +44,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.OutlinedTextField
 
 @Composable
 fun TransactionHistoryScreen(
@@ -63,6 +64,10 @@ fun TransactionHistoryScreen(
 
     var selectedSort by remember {
         mutableStateOf("NEWEST")
+    }
+
+    var searchQuery by remember {
+        mutableStateOf("")
     }
 
     var showCategoryMenu by remember {
@@ -92,6 +97,10 @@ fun TransactionHistoryScreen(
         .distinct()
         .sorted()
 
+    /*
+     * Reset category if it is no longer available
+     * after changing the transaction type filter.
+     */
     if (
         selectedCategory != "ALL" &&
         selectedCategory !in availableCategories
@@ -99,34 +108,78 @@ fun TransactionHistoryScreen(
         selectedCategory = "ALL"
     }
 
+    /*
+     * STEP 1: Filter by transaction type.
+     */
     val typeFilteredTransactions =
         when (selectedFilter) {
 
-            "INCOME" -> transactions.filter {
-                it.type == "INCOME"
+            "INCOME" -> {
+                transactions.filter {
+                    it.type == "INCOME"
+                }
             }
 
-            "EXPENSE" -> transactions.filter {
-                it.type == "EXPENSE"
+            "EXPENSE" -> {
+                transactions.filter {
+                    it.type == "EXPENSE"
+                }
             }
 
-            else -> transactions
+            else -> {
+                transactions
+            }
         }
 
+    /*
+     * STEP 2: Filter by category.
+     */
     val categoryFilteredTransactions =
         if (selectedCategory == "ALL") {
+
             typeFilteredTransactions
+
         } else {
+
             typeFilteredTransactions.filter {
                 it.category == selectedCategory
             }
         }
 
+    /*
+     * STEP 3: Search by category or description.
+     */
+    val searchFilteredTransactions =
+        if (searchQuery.isBlank()) {
+
+            categoryFilteredTransactions
+
+        } else {
+
+            val query = searchQuery.trim()
+
+            categoryFilteredTransactions.filter { transaction ->
+
+                transaction.category.contains(
+                    other = query,
+                    ignoreCase = true
+                ) ||
+                        transaction.description.contains(
+                            other = query,
+                            ignoreCase = true
+                        )
+            }
+        }
+
+    /*
+     * STEP 4: Sort the final result.
+     */
     val filteredTransactions =
         when (selectedSort) {
 
             "OLDEST" -> {
-                categoryFilteredTransactions.sortedWith(
+
+                searchFilteredTransactions.sortedWith(
                     compareBy<TransactionEntity> {
                         it.date
                     }.thenBy {
@@ -136,7 +189,8 @@ fun TransactionHistoryScreen(
             }
 
             "HIGHEST" -> {
-                categoryFilteredTransactions.sortedWith(
+
+                searchFilteredTransactions.sortedWith(
                     compareByDescending<TransactionEntity> {
                         it.amount
                     }.thenByDescending {
@@ -146,7 +200,8 @@ fun TransactionHistoryScreen(
             }
 
             "LOWEST" -> {
-                categoryFilteredTransactions.sortedWith(
+
+                searchFilteredTransactions.sortedWith(
                     compareBy<TransactionEntity> {
                         it.amount
                     }.thenByDescending {
@@ -156,7 +211,8 @@ fun TransactionHistoryScreen(
             }
 
             else -> {
-                categoryFilteredTransactions.sortedWith(
+
+                searchFilteredTransactions.sortedWith(
                     compareByDescending<TransactionEntity> {
                         it.date
                     }.thenByDescending {
@@ -169,7 +225,8 @@ fun TransactionHistoryScreen(
     val hasCustomSelection =
         selectedFilter != "ALL" ||
                 selectedCategory != "ALL" ||
-                selectedSort != "NEWEST"
+                selectedSort != "NEWEST" ||
+                searchQuery.isNotBlank()
 
     Column(
         modifier = Modifier
@@ -198,23 +255,13 @@ fun TransactionHistoryScreen(
             )
 
             Column(
-                modifier = Modifier.padding(end = 12.dp),
+                modifier = Modifier.padding(end = 25.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
                     text = "Transactions",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = when (transactions.size) {
-                        0 -> "No transactions"
-                        1 -> "1 transaction"
-                        else -> "${transactions.size} transactions"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -262,6 +309,30 @@ fun TransactionHistoryScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            Spacer(
+                modifier = Modifier.height(10.dp)
+            )
+
+            /*
+                SEARCH FILTERS
+             */
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = {
+                    searchQuery = it
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                label = {
+                    Text("Search transactions")
+                },
+                placeholder = {
+                    Text("Category or description")
+                }
+            )
 
             Spacer(
                 modifier = Modifier.height(10.dp)
@@ -482,6 +553,7 @@ fun TransactionHistoryScreen(
                             selectedFilter = "ALL"
                             selectedCategory = "ALL"
                             selectedSort = "NEWEST"
+                            searchQuery = ""
                         }
                     ) {
 
