@@ -36,6 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.fintrack.data.local.TransactionEntity
+import com.example.fintrack.ui.insights.FinancialInsight
+import com.example.fintrack.ui.insights.FinancialInsightType
+import com.example.fintrack.ui.insights.FinancialInsightsEngine
 import com.example.fintrack.ui.transaction.TransactionViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,12 +68,6 @@ fun DashboardScreen(
     val insightBackground = Color(0xFFFFF3E0)
     val insightText = Color(0xFFE65100)
 
-    val analyticsBackground = Color(0xFFE8EAF6)
-    val analyticsText = Color(0xFF3949AB)
-
-    val budgetBackground = Color(0xFFE0F2F1)
-    val budgetText = Color(0xFF00695C)
-
 
     /*
      * ----------------------------------------------------------
@@ -78,13 +75,17 @@ fun DashboardScreen(
      * ----------------------------------------------------------
      */
 
-    val transactions by viewModel.transactions.collectAsState()
+    val transactions by
+    viewModel.transactions.collectAsState()
 
-    val totalIncome by viewModel.totalIncome.collectAsState()
+    val totalIncome by
+    viewModel.totalIncome.collectAsState()
 
-    val totalExpenses by viewModel.totalExpenses.collectAsState()
+    val totalExpenses by
+    viewModel.totalExpenses.collectAsState()
 
-    val balance by viewModel.balance.collectAsState()
+    val balance by
+    viewModel.balance.collectAsState()
 
     val transactionCount by
     viewModel.transactionCount.collectAsState()
@@ -138,7 +139,8 @@ fun DashboardScreen(
 
                 Text(
                     text = "+",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style =
+                        MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -164,7 +166,9 @@ fun DashboardScreen(
         ) {
 
             /*
+             * --------------------------------------------------
              * HEADER
+             * --------------------------------------------------
              */
 
             item {
@@ -176,7 +180,9 @@ fun DashboardScreen(
 
 
             /*
+             * --------------------------------------------------
              * BALANCE
+             * --------------------------------------------------
              */
 
             item {
@@ -194,7 +200,9 @@ fun DashboardScreen(
 
 
             /*
+             * --------------------------------------------------
              * THIS MONTH
+             * --------------------------------------------------
              */
 
             item {
@@ -203,13 +211,16 @@ fun DashboardScreen(
                     income = currentMonthIncome,
                     expenses = currentMonthExpenses,
                     balance = currentMonthBalance,
-                    transactionCount = currentMonthTransactionCount,
+                    transactionCount =
+                        currentMonthTransactionCount
                 )
             }
 
 
             /*
+             * --------------------------------------------------
              * QUICK INSIGHTS
+             * --------------------------------------------------
              */
 
             item {
@@ -221,6 +232,7 @@ fun DashboardScreen(
                             ?: topExpenseCategory,
 
                     topCategoryAmount =
+
                         if (
                             currentMonthTopExpenseCategory != null
                         ) {
@@ -244,31 +256,57 @@ fun DashboardScreen(
                     monthlyExpenses =
                         currentMonthExpenses,
 
-                    insightBackground = insightBackground,
-                    insightText = insightText
+                    insightBackground =
+                        insightBackground,
+
+                    insightText =
+                        insightText
                 )
             }
 
 
             /*
+             * --------------------------------------------------
+             * FINANCIAL INSIGHTS
+             * --------------------------------------------------
+             */
+
+            item {
+
+                FinancialInsightsCard(
+                    transactions = transactions,
+                    currentMonthIncome =
+                        currentMonthIncome,
+                    currentMonthExpenses =
+                        currentMonthExpenses,
+                    currentMonthBalance =
+                        currentMonthBalance
+                )
+            }
+
+
+            /*
+             * --------------------------------------------------
              * ACTIONS
+             * --------------------------------------------------
              */
 
             item {
 
                 DashboardActions(
-                    onViewAnalytics = onViewAnalytics,
-                    onViewBudget = onViewBudget,
-                    analyticsBackground = analyticsBackground,
-                    analyticsText = analyticsText,
-                    budgetBackground = budgetBackground,
-                    budgetText = budgetText
+                    onViewAnalytics =
+                        onViewAnalytics,
+
+                    onViewBudget =
+                        onViewBudget
                 )
             }
 
 
             /*
+             * --------------------------------------------------
              * RECENT ACTIVITY
+             * --------------------------------------------------
              */
 
             item {
@@ -284,7 +322,9 @@ fun DashboardScreen(
 
 
             /*
+             * --------------------------------------------------
              * TRANSACTIONS
+             * --------------------------------------------------
              */
 
             if (transactions.isEmpty()) {
@@ -308,13 +348,291 @@ fun DashboardScreen(
 
                     RecentTransactionCard(
                         transaction = transaction,
-                        incomeBackground = incomeBackground,
-                        incomeText = incomeText,
-                        expenseBackground = expenseBackground,
-                        expenseText = expenseText
+
+                        incomeBackground =
+                            incomeBackground,
+
+                        incomeText =
+                            incomeText,
+
+                        expenseBackground =
+                            expenseBackground,
+
+                        expenseText =
+                            expenseText
                     )
                 }
             }
+        }
+    }
+}
+
+
+/*
+ * ============================================================
+ * FINANCIAL INSIGHTS
+ * ============================================================
+ */
+
+@Composable
+private fun FinancialInsightsCard(
+    transactions: List<TransactionEntity>,
+    currentMonthIncome: Long,
+    currentMonthExpenses: Long,
+    currentMonthBalance: Long
+) {
+
+    val insights =
+        FinancialInsightsEngine.generateInsights(
+            transactions = transactions,
+            currentMonthIncome = currentMonthIncome,
+            currentMonthExpenses = currentMonthExpenses,
+            currentMonthBalance = currentMonthBalance
+        )
+
+    /*
+     * Don't show an empty card when there are no insights.
+     */
+
+    if (insights.isEmpty()) {
+        return
+    }
+
+    Card(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(22.dp),
+
+        colors = CardDefaults.cardColors(
+            containerColor =
+                MaterialTheme.colorScheme.surface
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(20.dp)
+        ) {
+
+            /*
+             * HEADER
+             */
+
+            Row(
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                Box(
+
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            Color(0xFFFFF3E0),
+                            RoundedCornerShape(12.dp)
+                        ),
+
+                    contentAlignment =
+                        Alignment.Center
+                ) {
+
+                    Text(
+                        text = "💡",
+
+                        style =
+                            MaterialTheme.typography
+                                .titleMedium
+                    )
+                }
+
+                Spacer(
+                    modifier = Modifier.width(10.dp)
+                )
+
+                Column {
+
+                    Text(
+                        text = "Financial Insights",
+
+                        style =
+                            MaterialTheme.typography
+                                .titleLarge,
+
+                        fontWeight =
+                            FontWeight.Bold
+                    )
+
+                    Text(
+                        text =
+                            "Personalized observations from your data",
+
+                        style =
+                            MaterialTheme.typography
+                                .bodySmall,
+
+                        color =
+                            MaterialTheme.colorScheme
+                                .onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(
+                modifier = Modifier.height(18.dp)
+            )
+
+
+            /*
+             * INSIGHTS
+             */
+
+            insights.forEachIndexed { index, insight ->
+
+                FinancialInsightRow(
+                    insight = insight
+                )
+
+                if (index < insights.lastIndex) {
+
+                    Spacer(
+                        modifier = Modifier.height(14.dp)
+                    )
+
+                    HorizontalDivider()
+
+                    Spacer(
+                        modifier = Modifier.height(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+/*
+ * ============================================================
+ * FINANCIAL INSIGHT ROW
+ * ============================================================
+ */
+
+@Composable
+private fun FinancialInsightRow(
+    insight: FinancialInsight
+) {
+
+    val backgroundColor =
+
+        when (insight.type) {
+
+            FinancialInsightType.POSITIVE ->
+                Color(0xFFE8F5E9)
+
+            FinancialInsightType.WARNING ->
+                Color(0xFFFFEBEE)
+
+            FinancialInsightType.INFO ->
+                Color(0xFFE3F2FD)
+        }
+
+
+    val accentColor =
+
+        when (insight.type) {
+
+            FinancialInsightType.POSITIVE ->
+                Color(0xFF2E7D32)
+
+            FinancialInsightType.WARNING ->
+                Color(0xFFC62828)
+
+            FinancialInsightType.INFO ->
+                Color(0xFF1565C0)
+        }
+
+
+    val icon =
+
+        when (insight.type) {
+
+            FinancialInsightType.POSITIVE ->
+                "✓"
+
+            FinancialInsightType.WARNING ->
+                "!"
+
+            FinancialInsightType.INFO ->
+                "i"
+        }
+
+
+    Row(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        verticalAlignment =
+            Alignment.Top
+    ) {
+
+        Box(
+
+            modifier = Modifier
+                .size(32.dp)
+                .background(
+                    backgroundColor,
+                    RoundedCornerShape(10.dp)
+                ),
+
+            contentAlignment =
+                Alignment.Center
+        ) {
+
+            Text(
+                text = icon,
+
+                color = accentColor,
+
+                fontWeight =
+                    FontWeight.Bold
+            )
+        }
+
+
+        Spacer(
+            modifier = Modifier.width(10.dp)
+        )
+
+
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+
+            Text(
+                text = insight.title,
+
+                style =
+                    MaterialTheme.typography.titleSmall,
+
+                fontWeight =
+                    FontWeight.Bold,
+
+                color = accentColor
+            )
+
+            Spacer(
+                modifier = Modifier.height(3.dp)
+            )
+
+            Text(
+                text = insight.message,
+
+                style =
+                    MaterialTheme.typography.bodySmall,
+
+                color =
+                    MaterialTheme.colorScheme
+                        .onSurfaceVariant
+            )
         }
     }
 }
@@ -335,8 +653,12 @@ private fun DashboardHeader(
 
         Text(
             text = "FinTrack",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
+
+            style =
+                MaterialTheme.typography.headlineMedium,
+
+            fontWeight =
+                FontWeight.Bold
         )
 
         Spacer(
@@ -345,7 +667,9 @@ private fun DashboardHeader(
 
         Text(
             text = "Your money, at a glance",
-            style = MaterialTheme.typography.bodyMedium
+
+            style =
+                MaterialTheme.typography.bodyMedium
         )
 
         Spacer(
@@ -353,8 +677,13 @@ private fun DashboardHeader(
         )
 
         Surface(
-            shape = RoundedCornerShape(50.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
+
+            shape =
+                RoundedCornerShape(50.dp),
+
+            color =
+                MaterialTheme.colorScheme
+                    .primaryContainer
         ) {
 
             Text(
@@ -369,7 +698,8 @@ private fun DashboardHeader(
                 style =
                     MaterialTheme.typography.labelMedium,
 
-                fontWeight = FontWeight.Medium
+                fontWeight =
+                    FontWeight.Medium
             )
         }
     }
@@ -401,7 +731,8 @@ private fun BalanceCard(
 
         colors = CardDefaults.cardColors(
             containerColor =
-                MaterialTheme.colorScheme.primaryContainer
+                MaterialTheme.colorScheme
+                    .primaryContainer
         )
     ) {
 
@@ -411,9 +742,12 @@ private fun BalanceCard(
 
             Text(
                 text = "TOTAL BALANCE",
+
                 style =
                     MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold
+
+                fontWeight =
+                    FontWeight.Bold
             )
 
             Spacer(
@@ -421,10 +755,14 @@ private fun BalanceCard(
             )
 
             Text(
-                text = formatAmount(balance),
+                text =
+                    formatAmount(balance),
+
                 style =
                     MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold
+
+                fontWeight =
+                    FontWeight.Bold
             )
 
             Spacer(
@@ -432,31 +770,58 @@ private fun BalanceCard(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+
+                modifier =
+                    Modifier.fillMaxWidth(),
+
                 horizontalArrangement =
                     Arrangement.spacedBy(10.dp)
             ) {
 
                 BalanceMiniStat(
+
                     label = "Income",
-                    value = formatAmount(income),
-                    modifier = Modifier.weight(1f),
-                    backgroundColor = incomeBackground,
-                    textColor = incomeText
+
+                    value =
+                        formatAmount(income),
+
+                    modifier =
+                        Modifier.weight(1f),
+
+                    backgroundColor =
+                        incomeBackground,
+
+                    textColor =
+                        incomeText
                 )
 
                 BalanceMiniStat(
+
                     label = "Expenses",
-                    value = formatAmount(expenses),
-                    modifier = Modifier.weight(1f),
-                    backgroundColor = expenseBackground,
-                    textColor = expenseText
+
+                    value =
+                        formatAmount(expenses),
+
+                    modifier =
+                        Modifier.weight(1f),
+
+                    backgroundColor =
+                        expenseBackground,
+
+                    textColor =
+                        expenseText
                 )
             }
         }
     }
 }
 
+
+/*
+ * ============================================================
+ * BALANCE MINI STAT
+ * ============================================================
+ */
 
 @Composable
 private fun BalanceMiniStat(
@@ -468,11 +833,14 @@ private fun BalanceMiniStat(
 ) {
 
     Surface(
+
         modifier = modifier,
 
-        shape = RoundedCornerShape(16.dp),
+        shape =
+            RoundedCornerShape(16.dp),
 
-        color = backgroundColor
+        color =
+            backgroundColor
     ) {
 
         Column(
@@ -481,10 +849,15 @@ private fun BalanceMiniStat(
 
             Text(
                 text = label,
+
                 style =
                     MaterialTheme.typography.labelSmall,
-                color = textColor,
-                fontWeight = FontWeight.Medium
+
+                color =
+                    textColor,
+
+                fontWeight =
+                    FontWeight.Medium
             )
 
             Spacer(
@@ -493,10 +866,15 @@ private fun BalanceMiniStat(
 
             Text(
                 text = value,
+
                 style =
                     MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = textColor
+
+                fontWeight =
+                    FontWeight.Bold,
+
+                color =
+                    textColor
             )
         }
     }
@@ -514,19 +892,21 @@ private fun ThisMonthCard(
     income: Long,
     expenses: Long,
     balance: Long,
-    transactionCount: Int,
+    transactionCount: Int
 ) {
 
     Card(
 
         modifier = Modifier.fillMaxWidth(),
 
-        shape = RoundedCornerShape(22.dp),
+        shape =
+            RoundedCornerShape(22.dp),
 
-        colors = CardDefaults.cardColors(
-            containerColor =
-                MaterialTheme.colorScheme.surface
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+            )
     ) {
 
         Column(
@@ -534,7 +914,9 @@ private fun ThisMonthCard(
         ) {
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+
+                modifier =
+                    Modifier.fillMaxWidth(),
 
                 horizontalArrangement =
                     Arrangement.SpaceBetween,
@@ -549,25 +931,31 @@ private fun ThisMonthCard(
                         text = "This Month",
 
                         style =
-                            MaterialTheme.typography.titleLarge,
+                            MaterialTheme.typography
+                                .titleLarge,
 
                         fontWeight =
                             FontWeight.Bold
                     )
 
                     Text(
-                        text = "Current financial pulse",
+                        text =
+                            "Current financial pulse",
 
                         style =
-                            MaterialTheme.typography.bodySmall
+                            MaterialTheme.typography
+                                .bodySmall
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+
+                    shape =
+                        RoundedCornerShape(12.dp),
 
                     color =
-                        MaterialTheme.colorScheme.secondaryContainer
+                        MaterialTheme.colorScheme
+                            .secondaryContainer
                 ) {
 
                     Text(
@@ -580,7 +968,8 @@ private fun ThisMonthCard(
                         ),
 
                         style =
-                            MaterialTheme.typography.labelMedium,
+                            MaterialTheme.typography
+                                .labelMedium,
 
                         fontWeight =
                             FontWeight.SemiBold
@@ -617,7 +1006,9 @@ private fun ThisMonthCard(
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+
+                modifier =
+                    Modifier.fillMaxWidth(),
 
                 horizontalArrangement =
                     Arrangement.SpaceBetween
@@ -634,14 +1025,14 @@ private fun ThisMonthCard(
                 )
 
                 Text(
-                    text = formatAmount(balance),
+                    text =
+                        formatAmount(balance),
 
                     style =
                         MaterialTheme.typography.titleMedium,
 
                     fontWeight =
-                        FontWeight.Bold,
-
+                        FontWeight.Bold
                 )
             }
         }
@@ -649,24 +1040,43 @@ private fun ThisMonthCard(
 }
 
 
+/*
+ * ============================================================
+ * MONTH METRIC
+ * ============================================================
+ */
+
 @Composable
 private fun MonthMetric(
     label: String,
     amount: Long
 ) {
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+
+        modifier =
+            Modifier.fillMaxWidth(),
+
+        horizontalArrangement =
+            Arrangement.SpaceBetween
     ) {
+
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium
+
+            style =
+                MaterialTheme.typography.bodyMedium
         )
 
         Text(
-            text = formatAmount(amount),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold
+            text =
+                formatAmount(amount),
+
+            style =
+                MaterialTheme.typography.bodyLarge,
+
+            fontWeight =
+                FontWeight.SemiBold
         )
     }
 }
@@ -728,29 +1138,36 @@ private fun QuickInsightsCard(
 
     Card(
 
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth(),
 
-        shape = RoundedCornerShape(22.dp),
+        shape =
+            RoundedCornerShape(22.dp),
 
-        colors = CardDefaults.cardColors(
-            containerColor = insightBackground
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    insightBackground
+            )
     ) {
 
         Column(
-            modifier = Modifier.padding(20.dp)
+            modifier =
+                Modifier.padding(20.dp)
         ) {
 
             Text(
                 text = "Quick Insights",
 
                 style =
-                    MaterialTheme.typography.titleLarge,
+                    MaterialTheme.typography
+                        .titleLarge,
 
                 fontWeight =
                     FontWeight.Bold,
 
-                color = insightText
+                color =
+                    insightText
             )
 
             Text(
@@ -762,7 +1179,8 @@ private fun QuickInsightsCard(
             )
 
             Spacer(
-                modifier = Modifier.height(18.dp)
+                modifier =
+                    Modifier.height(18.dp)
             )
 
 
@@ -788,18 +1206,21 @@ private fun QuickInsightsCard(
                         "Start tracking expenses"
                     },
 
-                accentColor = insightText
+                accentColor =
+                    insightText
             )
 
 
             Spacer(
-                modifier = Modifier.height(14.dp)
+                modifier =
+                    Modifier.height(14.dp)
             )
 
             HorizontalDivider()
 
             Spacer(
-                modifier = Modifier.height(14.dp)
+                modifier =
+                    Modifier.height(14.dp)
             )
 
 
@@ -809,6 +1230,7 @@ private fun QuickInsightsCard(
                     "Income used for spending",
 
                 value =
+
                     if (monthlyIncome > 0L) {
 
                         "$spendingPercentage%"
@@ -821,12 +1243,19 @@ private fun QuickInsightsCard(
                 supportingText =
                     spendingMessage,
 
-                accentColor = insightText
+                accentColor =
+                    insightText
             )
         }
     }
 }
 
+
+/*
+ * ============================================================
+ * INSIGHT BLOCK
+ * ============================================================
+ */
 
 @Composable
 private fun InsightBlock(
@@ -846,7 +1275,8 @@ private fun InsightBlock(
         )
 
         Spacer(
-            modifier = Modifier.height(3.dp)
+            modifier =
+                Modifier.height(3.dp)
         )
 
         Text(
@@ -858,11 +1288,13 @@ private fun InsightBlock(
             fontWeight =
                 FontWeight.Bold,
 
-            color = accentColor
+            color =
+                accentColor
         )
 
         Spacer(
-            modifier = Modifier.height(2.dp)
+            modifier =
+                Modifier.height(2.dp)
         )
 
         Text(
@@ -884,20 +1316,12 @@ private fun InsightBlock(
 @Composable
 private fun DashboardActions(
     onViewAnalytics: () -> Unit,
-    onViewBudget: () -> Unit,
-    analyticsBackground: Color,
-    analyticsText: Color,
-    budgetBackground: Color,
-    budgetText: Color
+    onViewBudget: () -> Unit
 ) {
-
     Row(
         modifier = Modifier.fillMaxWidth(),
-
-        horizontalArrangement =
-            Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
         ActionCard(
             title = "Analytics",
             subtitle = "Explore trends",
@@ -915,6 +1339,12 @@ private fun DashboardActions(
 }
 
 
+/*
+ * ============================================================
+ * ACTION CARD
+ * ============================================================
+ */
+
 @Composable
 private fun ActionCard(
     title: String,
@@ -922,40 +1352,60 @@ private fun ActionCard(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+
     Card(
+
         modifier = modifier,
+
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(
-                alpha = 0f
+
+        shape =
+            RoundedCornerShape(18.dp),
+
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+                        .copy(alpha = 0f)
+            ),
+
+        border =
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant
             )
-        ),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
     ) {
+
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier =
+                Modifier.padding(16.dp)
         ) {
+
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+
+                style =
+                    MaterialTheme.typography.titleMedium,
+
+                fontWeight =
+                    FontWeight.Bold
             )
 
             Spacer(
-                modifier = Modifier.height(3.dp)
+                modifier =
+                    Modifier.height(3.dp)
             )
 
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall
+
+                style =
+                    MaterialTheme.typography.bodySmall
             )
         }
     }
 }
+
 
 /*
  * ============================================================
@@ -970,7 +1420,9 @@ private fun RecentActivityHeader(
 ) {
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+
+        modifier =
+            Modifier.fillMaxWidth(),
 
         horizontalArrangement =
             Arrangement.SpaceBetween,
@@ -992,7 +1444,8 @@ private fun RecentActivityHeader(
             )
 
             Text(
-                text = "Your latest transactions",
+                text =
+                    "Your latest transactions",
 
                 style =
                     MaterialTheme.typography.bodySmall
@@ -1002,7 +1455,8 @@ private fun RecentActivityHeader(
         if (hasTransactions) {
 
             TextButton(
-                onClick = onViewTransactions
+                onClick =
+                    onViewTransactions
             ) {
 
                 Text(
@@ -1032,33 +1486,46 @@ private fun RecentTransactionCard(
     val isIncome =
         transaction.type == "INCOME"
 
+
     val backgroundColor =
+
         if (isIncome) {
+
             incomeBackground
+
         } else {
+
             expenseBackground
         }
 
+
     val accentColor =
+
         if (isIncome) {
+
             incomeText
+
         } else {
+
             expenseText
         }
 
 
     Card(
 
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth(),
 
-        shape = RoundedCornerShape(18.dp)
+        shape =
+            RoundedCornerShape(18.dp)
     ) {
 
         Row(
 
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
 
             verticalAlignment =
                 Alignment.CenterVertically
@@ -1066,12 +1533,15 @@ private fun RecentTransactionCard(
 
             Box(
 
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(
-                        RoundedCornerShape(14.dp)
-                    )
-                    .background(backgroundColor),
+                modifier =
+                    Modifier
+                        .size(46.dp)
+                        .clip(
+                            RoundedCornerShape(14.dp)
+                        )
+                        .background(
+                            backgroundColor
+                        ),
 
                 contentAlignment =
                     Alignment.Center
@@ -1090,18 +1560,21 @@ private fun RecentTransactionCard(
                     fontWeight =
                         FontWeight.Bold,
 
-                    color = accentColor
+                    color =
+                        accentColor
                 )
             }
 
 
             Spacer(
-                modifier = Modifier.width(12.dp)
+                modifier =
+                    Modifier.width(12.dp)
             )
 
 
             Column(
-                modifier = Modifier.weight(1f)
+                modifier =
+                    Modifier.weight(1f)
             ) {
 
                 Text(
@@ -1123,40 +1596,25 @@ private fun RecentTransactionCard(
 
 
                 Spacer(
-                    modifier = Modifier.height(2.dp)
+                    modifier =
+                        Modifier.height(2.dp)
                 )
 
 
                 Text(
-                    text =
-                        if (
-                            transaction.description
-                                .isNotBlank()
-                        ) {
-
-                            transaction.description
-
-                        } else {
-
-                            formatTransactionDate(
-                                transaction.date
-                            )
-                        },
-
-                    style =
-                        MaterialTheme.typography
-                            .bodySmall,
-
+                    text = transaction.description.ifBlank {
+                        formatTransactionDate(transaction.date)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
-
-                    overflow =
-                        TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
 
             Spacer(
-                modifier = Modifier.width(10.dp)
+                modifier =
+                    Modifier.width(10.dp)
             )
 
 
@@ -1173,12 +1631,14 @@ private fun RecentTransactionCard(
                     },
 
                 style =
-                    MaterialTheme.typography.titleMedium,
+                    MaterialTheme.typography
+                        .titleMedium,
 
                 fontWeight =
                     FontWeight.Bold,
 
-                color = accentColor
+                color =
+                    accentColor
             )
         }
     }
@@ -1198,21 +1658,26 @@ private fun EmptyTransactionCard(
 
     Card(
 
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier.fillMaxWidth(),
 
-        shape = RoundedCornerShape(22.dp),
+        shape =
+            RoundedCornerShape(22.dp),
 
-        colors = CardDefaults.cardColors(
-            containerColor =
-                MaterialTheme.colorScheme.secondaryContainer
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme
+                        .secondaryContainer
+            )
     ) {
 
         Column(
 
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(28.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(28.dp),
 
             horizontalAlignment =
                 Alignment.CenterHorizontally
@@ -1223,14 +1688,16 @@ private fun EmptyTransactionCard(
                     "Your financial story starts here",
 
                 style =
-                    MaterialTheme.typography.titleMedium,
+                    MaterialTheme.typography
+                        .titleMedium,
 
                 fontWeight =
                     FontWeight.Bold
             )
 
             Spacer(
-                modifier = Modifier.height(8.dp)
+                modifier =
+                    Modifier.height(8.dp)
             )
 
             Text(
@@ -1238,19 +1705,23 @@ private fun EmptyTransactionCard(
                     "Add your first income or expense and FinTrack will start building your overview.",
 
                 style =
-                    MaterialTheme.typography.bodyMedium
+                    MaterialTheme.typography
+                        .bodyMedium
             )
 
             Spacer(
-                modifier = Modifier.height(12.dp)
+                modifier =
+                    Modifier.height(12.dp)
             )
 
             TextButton(
-                onClick = onAddTransaction
+                onClick =
+                    onAddTransaction
             ) {
 
                 Text(
-                    text = "Add Transaction"
+                    text =
+                        "Add Transaction"
                 )
             }
         }

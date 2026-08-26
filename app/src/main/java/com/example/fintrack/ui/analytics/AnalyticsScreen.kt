@@ -1248,8 +1248,7 @@ private fun TrendInsightCard(
                 "Your income is ${-incomeChangePercent}% lower than the previous month."
         }
 
-        latestExpense > latestIncome &&
-                latestIncome > 0L -> {
+        latestIncome in 1..<latestExpense -> {
 
             title = "Spending exceeds income"
 
