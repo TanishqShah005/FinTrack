@@ -242,56 +242,31 @@ fun AnalyticsScreen(
         }
 
         // ---------------------------------------------------------
-        // EXPENSE TREND
-        // ---------------------------------------------------------
+// HISTORICAL TRENDS
+// ---------------------------------------------------------
 
         item {
 
             AnalyticsSectionCard(
-                title = "Monthly Expenses",
-                subtitle = "How your spending changes over time"
+                title = "Historical Trends",
+                subtitle = "Income vs expenses over the last 6 months"
             ) {
 
-                if (monthlyExpenses.isEmpty()) {
+                if (
+                    monthlyIncome.isEmpty() &&
+                    monthlyExpenses.isEmpty()
+                ) {
 
                     AnalyticsEmptyState(
                         text =
-                            "There isn't enough data to show a spending trend yet."
+                            "Add transactions across multiple months to see your financial trends."
                     )
 
                 } else {
 
-                    MonthlyBarChart(
-                        items = monthlyExpenses,
-                        positive = false
-                    )
-                }
-            }
-        }
-
-        // ---------------------------------------------------------
-        // INCOME TREND
-        // ---------------------------------------------------------
-
-        item {
-
-            AnalyticsSectionCard(
-                title = "Monthly Income",
-                subtitle = "Your income trend over time"
-            ) {
-
-                if (monthlyIncome.isEmpty()) {
-
-                    AnalyticsEmptyState(
-                        text =
-                            "There isn't enough income data to show a trend yet."
-                    )
-
-                } else {
-
-                    MonthlyBarChart(
-                        items = monthlyIncome,
-                        positive = true
+                    MonthlyIncomeExpenseChart(
+                        monthlyIncome = monthlyIncome,
+                        monthlyExpenses = monthlyExpenses
                     )
                 }
             }
@@ -753,6 +728,8 @@ private fun ChartLegendItem(
 }
 
 
+
+
 // =============================================================
 // CATEGORY BARS
 // =============================================================
@@ -868,138 +845,301 @@ private fun CategoryBars(
 
 
 // =============================================================
-// MONTHLY BAR CHART
+// MONTHLY INCOME VS EXPENSE CHART
 // =============================================================
 
 @Composable
-private fun MonthlyBarChart(
-    items: List<MonthlyTotal>,
-    positive: Boolean
+private fun MonthlyIncomeExpenseChart(
+    monthlyIncome: List<MonthlyTotal>,
+    monthlyExpenses: List<MonthlyTotal>
 ) {
 
-    val sorted =
-        items.takeLast(6)
+    /*
+     * Combine months from both datasets.
+     * Only the latest 6 months are displayed.
+     */
+    val months =
+        (
+                monthlyIncome.map { it.month } +
+                        monthlyExpenses.map { it.month }
+                )
+            .distinct()
+            .sorted()
+            .takeLast(6)
+
+    if (months.isEmpty()) {
+        AnalyticsEmptyState(
+            text = "Not enough data to show a trend yet."
+        )
+        return
+    }
+
+    val incomeMap =
+        monthlyIncome.associateBy { it.month }
+
+    val expenseMap =
+        monthlyExpenses.associateBy { it.month }
 
     val maximum =
-        sorted.maxOfOrNull { it.total }
-            ?: 1L
+        months.maxOfOrNull { month ->
 
-    val chartColor =
-        if (positive) {
-            Color(0xFF4CAF50)
-        } else {
-            MaterialTheme.colorScheme.error
-        }
+            maxOf(
+                incomeMap[month]?.total ?: 0L,
+                expenseMap[month]?.total ?: 0L
+            )
 
-    Column {
+        } ?: 1L
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(190.dp),
-            horizontalArrangement =
-                Arrangement.spacedBy(10.dp),
-            verticalAlignment =
-                Alignment.Bottom
-        ) {
+    /*
+     * Legend
+     */
 
-            sorted.forEach { item ->
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement =
+            Arrangement.spacedBy(18.dp)
+    ) {
 
-                val fraction =
-                    if (maximum > 0L) {
-                        item.total.toFloat() /
-                                maximum.toFloat()
-                    } else {
-                        0f
-                    }
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f),
-                    horizontalAlignment =
-                        Alignment.CenterHorizontally,
-                    verticalArrangement =
-                        Arrangement.Bottom
-                ) {
-
-                    Text(
-                        text =
-                            formatCompactAmount(
-                                item.total
-                            ),
-                        style =
-                            MaterialTheme.typography.labelSmall,
-                        fontWeight =
-                            FontWeight.SemiBold,
-                        maxLines = 1
-                    )
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(5.dp)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(
-                                max(
-                                    10.dp,
-                                    125.dp * fraction
-                                )
-                            )
-                            .background(
-                                chartColor.copy(
-                                    alpha = 0.8f
-                                ),
-                                RoundedCornerShape(
-                                    topStart = 8.dp,
-                                    topEnd = 8.dp
-                                )
-                            )
-                    )
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(7.dp)
-                    )
-
-                    Text(
-                        text = item.month,
-                        style =
-                            MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow =
-                            TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        Spacer(
-            modifier =
-                Modifier.height(10.dp)
+        TrendLegend(
+            color = Color(0xFF4CAF50),
+            label = "Income"
         )
 
-        HorizontalDivider()
+        TrendLegend(
+            color = MaterialTheme.colorScheme.error,
+            label = "Expenses"
+        )
+    }
+
+    Spacer(
+        modifier = Modifier.height(18.dp)
+    )
+
+    /*
+     * Chart
+     */
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(190.dp),
+        horizontalArrangement =
+            Arrangement.spacedBy(8.dp),
+        verticalAlignment =
+            Alignment.Bottom
+    ) {
+
+        months.forEach { month ->
+
+            val income =
+                incomeMap[month]?.total ?: 0L
+
+            val expense =
+                expenseMap[month]?.total ?: 0L
+
+            val incomeFraction =
+                if (maximum > 0L) {
+                    income.toFloat() /
+                            maximum.toFloat()
+                } else {
+                    0f
+                }
+
+            val expenseFraction =
+                if (maximum > 0L) {
+                    expense.toFloat() /
+                            maximum.toFloat()
+                } else {
+                    0f
+                }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom
+            ) {
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(125.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+
+                    // -------------------------------------------------
+                    // INCOME BAR
+                    // -------------------------------------------------
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+
+                        if (income > 0L) {
+
+                            Text(
+                                text = formatCompactAmount(income),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(3.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height(
+                                    max(
+                                        4.dp,
+                                        105.dp * incomeFraction
+                                    )
+                                )
+                                .background(
+                                    Color(0xFF4CAF50),
+                                    RoundedCornerShape(
+                                        topStart = 6.dp,
+                                        topEnd = 6.dp
+                                    )
+                                )
+                        )
+                    }
+
+                    Spacer(
+                        modifier = Modifier.width(4.dp)
+                    )
+
+                    // -------------------------------------------------
+                    // EXPENSE BAR
+                    // -------------------------------------------------
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+
+                        if (expense > 0L) {
+
+                            Text(
+                                text = formatCompactAmount(expense),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(3.dp)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height(
+                                    max(
+                                        4.dp,
+                                        105.dp * expenseFraction
+                                    )
+                                )
+                                .background(
+                                    MaterialTheme.colorScheme.error,
+                                    RoundedCornerShape(
+                                        topStart = 6.dp,
+                                        topEnd = 6.dp
+                                    )
+                                )
+                        )
+                    }
+                }
+
+                Spacer(
+                    modifier = Modifier.height(7.dp)
+                )
+
+                Text(
+                    text = formatMonthLabel(month),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+
+    Spacer(
+        modifier =
+            Modifier.height(12.dp)
+    )
+
+    HorizontalDivider()
+
+    Spacer(
+        modifier =
+            Modifier.height(10.dp)
+    )
+
+    Text(
+        text =
+            "Compare the height of the bars to see how income and spending change month to month.",
+        style =
+            MaterialTheme.typography.bodySmall,
+        color =
+            MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun TrendLegend(
+    color: Color,
+    label: String
+) {
+
+    Row(
+        verticalAlignment =
+            Alignment.CenterVertically
+    ) {
+
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .background(
+                    color,
+                    RoundedCornerShape(50.dp)
+                )
+        )
 
         Spacer(
             modifier =
-                Modifier.height(8.dp)
+                Modifier.width(6.dp)
         )
 
         Text(
-            text =
-                if (positive) {
-                    "Higher bars indicate stronger income."
-                } else {
-                    "Higher bars indicate heavier spending."
-                },
+            text = label,
             style =
-                MaterialTheme.typography.bodySmall,
-            color =
-                MaterialTheme.colorScheme.onSurfaceVariant
+                MaterialTheme.typography.labelMedium
         )
+    }
+}
+
+private fun formatMonthLabel(
+    month: String
+): String {
+
+    return when {
+
+        month.length > 7 &&
+                month[4] == '-' -> {
+
+            month.substring(5)
+        }
+
+        else -> month
     }
 }
 
