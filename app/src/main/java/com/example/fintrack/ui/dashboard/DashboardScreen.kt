@@ -50,7 +50,8 @@ fun DashboardScreen(
     onAddTransaction: () -> Unit,
     onViewTransactions: () -> Unit,
     onViewAnalytics: () -> Unit,
-    onViewBudget: () -> Unit
+    onViewBudget: () -> Unit,
+    onViewDataBackup: () -> Unit
 ) {
 
     /*
@@ -298,7 +299,8 @@ fun DashboardScreen(
                         onViewAnalytics,
 
                     onViewBudget =
-                        onViewBudget
+                        onViewBudget,
+
                 )
             }
 
@@ -362,6 +364,13 @@ fun DashboardScreen(
                             expenseText
                     )
                 }
+            }
+
+            item {
+
+                DataBackupAction(
+                    onClick = onViewDataBackup
+                )
             }
         }
     }
@@ -1275,25 +1284,32 @@ private fun InsightBlock(
 @Composable
 private fun DashboardActions(
     onViewAnalytics: () -> Unit,
-    onViewBudget: () -> Unit
+    onViewBudget: () -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ActionCard(
-            title = "Analytics",
-            subtitle = "Explore trends",
-            modifier = Modifier.weight(1f),
-            onClick = onViewAnalytics
-        )
 
-        ActionCard(
-            title = "Budget",
-            subtitle = "Manage your limit",
-            modifier = Modifier.weight(1f),
-            onClick = onViewBudget
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+
+            ActionCard(
+                title = "Analytics",
+                subtitle = "Explore trends",
+                modifier = Modifier.weight(1f),
+                onClick = onViewAnalytics
+            )
+
+            ActionCard(
+                title = "Budget",
+                subtitle = "Manage your limit",
+                modifier = Modifier.weight(1f),
+                onClick = onViewBudget
+            )
+        }
     }
 }
 
@@ -1718,4 +1734,68 @@ private fun formatTransactionDate(
     ).format(
         Date(timestamp)
     )
+}
+
+
+
+/*
+ * ============================================================
+ * DATA & BACKUP BUTTON
+ * ============================================================
+ */
+
+@Composable
+private fun DataBackupAction(
+    onClick: () -> Unit
+) {
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+
+                Text(
+                    text = "Data & Backup",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(
+                    modifier = Modifier.height(3.dp)
+                )
+
+                Text(
+                    text = "Export, backup or restore your data",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = "›",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

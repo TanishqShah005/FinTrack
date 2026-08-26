@@ -2,7 +2,9 @@ package com.example.fintrack.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "transactions")
 data class TransactionEntity(
 

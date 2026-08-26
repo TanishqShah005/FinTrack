@@ -86,6 +86,14 @@ class TransactionRepository(
         transactionDao.insertTransaction(transaction)
     }
 
+    suspend fun insertTransactions(
+        transactions: List<TransactionEntity>
+    ) {
+        transactions.forEach { transaction ->
+            transactionDao.insertTransaction(transaction)
+        }
+    }
+
     suspend fun updateTransaction(
         transaction: TransactionEntity
     ) {

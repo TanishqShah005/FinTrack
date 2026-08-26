@@ -13,6 +13,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import android.net.Uri
+import com.example.fintrack.data.backup.BackupManager
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.Locale
 
 class TransactionViewModel(
     private val repository: TransactionRepository
@@ -318,6 +326,410 @@ class TransactionViewModel(
                 transaction
             )
         }
+    }
+
+// --------------------------------------------------
+// DATA BACKUP / RESTORE / CSV EXPORT
+// --------------------------------------------------
+
+    fun exportBackup(
+        context: Context,
+        uri: Uri,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+
+        viewModelScope.launch {
+
+            try {
+
+                val transactionList =
+                    transactions.value
+
+                val root =
+                    JSONObject()
+
+                root.put(
+                    "format",
+                    "FinTrack Backup"
+                )
+
+                root.put(
+                    "version",
+                    1
+                )
+
+                root.put(
+                    "exportedAt",
+                    System.currentTimeMillis()
+                )
+
+                val transactionsArray =
+                    JSONArray()
+
+                transactionList.forEach { transaction ->
+
+                    val json =
+                        JSONObject()
+
+                    json.put(
+                        "id",
+                        transaction.id
+                    )
+
+                    json.put(
+                        "amount",
+                        transaction.amount
+                    )
+
+                    json.put(
+                        "type",
+                        transaction.type
+                    )
+
+                    json.put(
+                        "category",
+                        transaction.category
+                    )
+
+                    json.put(
+                        "description",
+                        transaction.description
+                    )
+
+                    json.put(
+                        "date",
+                        transaction.date
+                    )
+
+                    json.put(
+                        "createdAt",
+                        transaction.createdAt
+                    )
+
+                    transactionsArray.put(
+                        json
+                    )
+                }
+
+                root.put(
+                    "transactions",
+                    transactionsArray
+                )
+
+                context.contentResolver
+                    .openOutputStream(uri)
+                    ?.use { outputStream ->
+
+                        outputStream.write(
+                            root
+                                .toString(2)
+                                .toByteArray(
+                                    Charsets.UTF_8
+                                )
+                        )
+                    }
+                    ?: throw IllegalStateException(
+                        "Unable to open backup file"
+                    )
+
+                onResult(
+                    Result.success(Unit)
+                )
+
+            } catch (error: Exception) {
+
+                onResult(
+                    Result.failure(error)
+                )
+            }
+        }
+    }
+
+
+    fun restoreBackup(
+        context: Context,
+        uri: Uri,
+        onResult: (Result<Int>) -> Unit
+    ) {
+
+        viewModelScope.launch {
+
+            try {
+
+                val jsonText =
+                    context.contentResolver
+                        .openInputStream(uri)
+                        ?.use { inputStream ->
+
+                            BufferedReader(
+                                InputStreamReader(
+                                    inputStream,
+                                    Charsets.UTF_8
+                                )
+                            ).use { reader ->
+
+                                reader.readText()
+                            }
+
+                        }
+                        ?: throw IllegalStateException(
+                            "Unable to read backup file"
+                        )
+
+
+                val root =
+                    JSONObject(jsonText)
+
+
+                /*
+                 * Validate backup format
+                 */
+
+                val format =
+                    root.optString("format")
+
+                if (format != "FinTrack Backup") {
+
+                    throw IllegalArgumentException(
+                        "This file is not a valid FinTrack backup."
+                    )
+                }
+
+
+                val transactionsArray =
+                    root.optJSONArray(
+                        "transactions"
+                    )
+                        ?: throw IllegalArgumentException(
+                            "Backup contains no transactions."
+                        )
+
+
+                val restoredTransactions =
+                    mutableListOf<TransactionEntity>()
+
+
+                for (
+                index in
+                0 until transactionsArray.length()
+                ) {
+
+                    val json =
+                        transactionsArray
+                            .getJSONObject(index)
+
+
+                    val transaction =
+                        TransactionEntity(
+
+                            /*
+                             * Do not restore the old
+                             * primary key.
+                             *
+                             * Room will generate a
+                             * new ID.
+                             */
+
+                            id = 0,
+
+                            amount =
+                                json.getLong(
+                                    "amount"
+                                ),
+
+                            type =
+                                json.getString(
+                                    "type"
+                                ),
+
+                            category =
+                                json.getString(
+                                    "category"
+                                ),
+
+                            description =
+                                json.optString(
+                                    "description",
+                                    ""
+                                ),
+
+                            date =
+                                json.getLong(
+                                    "date"
+                                ),
+
+                            createdAt =
+                                json.optLong(
+                                    "createdAt",
+                                    System.currentTimeMillis()
+                                )
+                        )
+
+
+                    restoredTransactions.add(
+                        transaction
+                    )
+                }
+
+
+                if (
+                    restoredTransactions.isNotEmpty()
+                ) {
+
+                    repository.insertTransactions(
+                        restoredTransactions
+                    )
+                }
+
+
+                onResult(
+                    Result.success(
+                        restoredTransactions.size
+                    )
+                )
+
+            } catch (error: Exception) {
+
+                onResult(
+                    Result.failure(error)
+                )
+            }
+        }
+    }
+
+
+    fun exportCsv(
+        context: Context,
+        uri: Uri,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+
+        viewModelScope.launch {
+
+            try {
+
+                val transactionList =
+                    transactions.value
+
+
+                val csv =
+                    StringBuilder()
+
+
+                /*
+                 * Header
+                 */
+
+                csv.append(
+                    "Date,Type,Category,Description,Amount\n"
+                )
+
+
+                transactionList.forEach { transaction ->
+
+                    val date =
+                        java.text.SimpleDateFormat(
+                            "yyyy-MM-dd HH:mm",
+                            Locale.getDefault()
+                        ).format(
+                            java.util.Date(
+                                transaction.date
+                            )
+                        )
+
+
+                    val type =
+                        transaction.type
+
+
+                    val category =
+                        escapeCsvValue(
+                            transaction.category
+                        )
+
+
+                    val description =
+                        escapeCsvValue(
+                            transaction.description
+                        )
+
+
+                    /*
+                     * Keep amount in the original
+                     * smallest-unit representation.
+                     *
+                     * Example:
+                     * 12500 -> ₹125.00
+                     */
+
+                    val amount =
+                        "%.2f".format(
+                            Locale.US,
+                            transaction.amount / 100.0
+                        )
+
+
+                    csv.append(
+                        "$date," +
+                                "$type," +
+                                "$category," +
+                                "$description," +
+                                "$amount\n"
+                    )
+                }
+
+
+                context.contentResolver
+                    .openOutputStream(uri)
+                    ?.use { outputStream ->
+
+                        outputStream.write(
+                            csv
+                                .toString()
+                                .toByteArray(
+                                    Charsets.UTF_8
+                                )
+                        )
+                    }
+                    ?: throw IllegalStateException(
+                        "Unable to open CSV file"
+                    )
+
+
+                onResult(
+                    Result.success(Unit)
+                )
+
+            } catch (error: Exception) {
+
+                onResult(
+                    Result.failure(error)
+                )
+            }
+        }
+    }
+
+
+    private fun escapeCsvValue(
+        value: String
+    ): String {
+
+        if (
+            value.contains(",") ||
+            value.contains("\"") ||
+            value.contains("\n") ||
+            value.contains("\r")
+        ) {
+
+            return "\"" +
+                    value.replace(
+                        "\"",
+                        "\"\""
+                    ) +
+                    "\""
+        }
+
+        return value
     }
 }
 

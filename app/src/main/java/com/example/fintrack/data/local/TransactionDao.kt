@@ -19,6 +19,11 @@ interface TransactionDao {
         transaction: TransactionEntity
     )
 
+    @Insert
+    suspend fun insertTransactions(
+        transactions: List<TransactionEntity>
+    )
+
     @Update
     suspend fun updateTransaction(
         transaction: TransactionEntity

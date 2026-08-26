@@ -20,6 +20,7 @@ import com.example.fintrack.ui.transaction.TransactionViewModel
 import com.example.fintrack.ui.analytics.AnalyticsScreen
 import com.example.fintrack.ui.analytics.AnalyticsViewModel
 import com.example.fintrack.ui.analytics.AnalyticsViewModelFactory
+import com.example.fintrack.ui.backup.DataBackupScreen
 
 
 object FinTrackRoutes {
@@ -36,6 +37,8 @@ object FinTrackRoutes {
 
     const val EDIT_TRANSACTION =
         "edit_transaction/{transactionId}"
+
+    const val DATA_BACKUP = "data_backup"
 
 
     fun editTransaction(
@@ -92,6 +95,12 @@ fun FinTrackNavigation(
                     navController.navigate(
                         FinTrackRoutes.BUDGET
                     )
+                },
+
+                onViewDataBackup = {
+                    navController.navigate(
+                        FinTrackRoutes.DATA_BACKUP
+                    )
                 }
             )
         }
@@ -108,6 +117,23 @@ fun FinTrackNavigation(
 
             AnalyticsScreen(
                 viewModel = analyticsViewModel,
+
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            FinTrackRoutes.DATA_BACKUP
+        ) {
+
+            val context =
+                androidx.compose.ui.platform.LocalContext.current
+
+            DataBackupScreen(
+                viewModel = viewModel,
+                context = context,
 
                 onBack = {
                     navController.popBackStack()
