@@ -18,8 +18,6 @@ import com.example.fintrack.data.backup.BackupManager
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.util.Locale
 
 class TransactionViewModel(
@@ -454,146 +452,53 @@ class TransactionViewModel(
 
         viewModelScope.launch {
 
-            try {
+            val result =
+                runCatching {
 
-                val jsonText =
-                    context.contentResolver
-                        .openInputStream(uri)
-                        ?.use { inputStream ->
+                    /*
+                     * ==================================================
+                     * STEP 1
+                     * ==================================================
+                     *
+                     * Read and validate the ENTIRE backup first.
+                     */
 
-                            BufferedReader(
-                                InputStreamReader(
-                                    inputStream,
-                                    Charsets.UTF_8
-                                )
-                            ).use { reader ->
+                    val transactions =
+                        BackupManager(context)
+                            .readAndValidateBackup(uri)
+                            .getOrThrow()
 
-                                reader.readText()
-                            }
+                    /*
+                     * ==================================================
+                     * STEP 2
+                     * ==================================================
+                     *
+                     * Nothing has been written to Room yet.
+                     *
+                     * An empty backup is allowed but has nothing
+                     * to restore.
+                     */
 
-                        }
-                        ?: throw IllegalStateException(
-                            "Unable to read backup file"
-                        )
+                    if (transactions.isEmpty()) {
+                        return@runCatching 0
+                    }
 
-
-                val root =
-                    JSONObject(jsonText)
-
-
-                /*
-                 * Validate backup format
-                 */
-
-                val format =
-                    root.optString("format")
-
-                if (format != "FinTrack Backup") {
-
-                    throw IllegalArgumentException(
-                        "This file is not a valid FinTrack backup."
-                    )
-                }
-
-
-                val transactionsArray =
-                    root.optJSONArray(
-                        "transactions"
-                    )
-                        ?: throw IllegalArgumentException(
-                            "Backup contains no transactions."
-                        )
-
-
-                val restoredTransactions =
-                    mutableListOf<TransactionEntity>()
-
-
-                for (
-                index in
-                0 until transactionsArray.length()
-                ) {
-
-                    val json =
-                        transactionsArray
-                            .getJSONObject(index)
-
-
-                    val transaction =
-                        TransactionEntity(
-
-                            /*
-                             * Do not restore the old
-                             * primary key.
-                             *
-                             * Room will generate a
-                             * new ID.
-                             */
-
-                            id = 0,
-
-                            amount =
-                                json.getLong(
-                                    "amount"
-                                ),
-
-                            type =
-                                json.getString(
-                                    "type"
-                                ),
-
-                            category =
-                                json.getString(
-                                    "category"
-                                ),
-
-                            description =
-                                json.optString(
-                                    "description",
-                                    ""
-                                ),
-
-                            date =
-                                json.getLong(
-                                    "date"
-                                ),
-
-                            createdAt =
-                                json.optLong(
-                                    "createdAt",
-                                    System.currentTimeMillis()
-                                )
-                        )
-
-
-                    restoredTransactions.add(
-                        transaction
-                    )
-                }
-
-
-                if (
-                    restoredTransactions.isNotEmpty()
-                ) {
+                    /*
+                     * ==================================================
+                     * STEP 3
+                     * ==================================================
+                     *
+                     * Insert all validated transactions together.
+                     */
 
                     repository.insertTransactions(
-                        restoredTransactions
+                        transactions
                     )
+
+                    transactions.size
                 }
 
-
-                onResult(
-                    Result.success(
-                        restoredTransactions.size
-                    )
-                )
-
-            } catch (error: Exception) {
-
-                onResult(
-                    Result.failure(error)
-                )
-            }
+            onResult(result)
         }
     }
 
